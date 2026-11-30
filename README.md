@@ -10,10 +10,21 @@ A Java command-line app that estimates how much of a household's electricity cou
 - Print annual production and annual CO₂ avoided
 - Unit tests for the calculations
 
+## Added feature: system size comparison
+After the monthly table, the app compares 3, 6, and 9 kW systems using the same usage values, so you can see how much more solar coverage and CO₂ savings a bigger system gives. Each size is a separate call to the PVWatts API.
+
+```
+System size comparison (same usage):
+System (kW)    Annual solar (kWh)   Avg coverage   CO2 avoided (kg)
+3.0                        4094.7          37.9%               1433
+6.0                        8189.4          75.8%               2866
+9.0                       12284.0         113.7%               4299
+```
+
 ## Future plans
 - JavaFX window with an input form
 - Bar chart of monthly solar production vs. usage
-- Compare several system sizes (for example 3, 6, and 9 kW) in one chart
+- Chart of the system size comparison
 - Cache API responses in a local JSON file so the app works offline
 - Simple tree-shading adjustment (a shade-level setting that reduces production)
 
@@ -65,7 +76,7 @@ Annual CO2 avoided: 2866 kg
 ```bash
 mvn test
 ```
-The tests cover the coverage and emissions calculations, plus edge cases (zero usage, mismatched array lengths, and coverage above 100%).
+There are 7 unit tests covering monthly coverage, annual coverage, and annual emissions, plus edge cases (zero usage, mismatched array lengths, and coverage above 100%).
 
 ## Data sources
 - Solar production: PVWatts v8 API from NLR (formerly NREL), https://developer.nlr.gov
@@ -77,6 +88,7 @@ The tests cover the coverage and emissions calculations, plus edge cases (zero u
 - Only CO₂ is counted. Methane, nitrous oxide, and upstream emissions are not included.
 - Panel direction (south), tilt (20°), and system losses (14%) are fixed defaults.
 - The emissions factor is the US average, not specific to a region.
+- The comparison table always uses 3, 6, and 9 kW, regardless of the size entered at the first prompt.
 
 ## Design documents
 - [Eisenhower matrix](docs/eisenhower-matrix.pdf)
