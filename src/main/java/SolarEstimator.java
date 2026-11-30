@@ -1,15 +1,17 @@
 public class SolarEstimator {
 
-    // EPA GHG Emission Factors Hub (Jan 2025), Table 6, eGRID2023 US average total output
+    // EPA GHG Emission Factors Hub (Jan 2025), Table 6, eGRID2023 US average total output.
+    // I used the total output rate because EPA recommends it as the default for carbon footprints.
+    // The source is in lb CO2 per MWh, so annualEmissions converts to kg.
     private static final double LB_CO2_PER_MWH = 771.5;
     private static final double KG_PER_LB = 0.453592;
     private static final double KWH_PER_MWH = 1000;
 
-    /**
-     * Percent of each month's usage covered by solar production.
-     * A month with zero usage is left at 0, since coverage is undefined there.
-     */
+    // Coverage is not capped at 100% so months with surplus production show up as surplus.
+    // A month with zero usage stays at 0 because a percentage of nothing is undefined,
+    // and skipping it avoids dividing by zero.
     public double[] monthlyCoverage(double[] acMonthly, double[] monthlyUsage) {
+        // Mismatched lengths mean a caller bug, so fail here instead of returning misaligned months
         if (acMonthly.length != monthlyUsage.length) {
             throw new IllegalArgumentException("Production and usage must have the same number of months");
         }
@@ -23,13 +25,14 @@ public class SolarEstimator {
         return coverages;
     }
 
-    /** Annual CO2 avoided, in kg, for the given annual solar production in kWh. */
+    // Returns kg of CO2 that the grid would have emitted to produce the same energy
     public double annualEmissions(double acAnnual) {
         double mwh = acAnnual / KWH_PER_MWH;
         double lbCo2 = mwh * LB_CO2_PER_MWH;
         return lbCo2 * KG_PER_LB;
     }
-        /** Percent of total annual usage covered by annual solar production. Returns 0 if usage is 0. */
+
+    // Same zero-usage choice as monthlyCoverage: return 0 instead of dividing by zero
     public double annualCoverage(double acAnnual, double totalUsage) {
         if (totalUsage == 0) {
             return 0;
