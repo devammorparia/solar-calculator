@@ -38,4 +38,15 @@ public class SolarEstimatorTest {
         double[] actual = estimator.monthlyCoverage(new double[]{1000}, new double[]{800});
         assertEquals(125.0, actual[0], 0.01);
     }
+        @Test
+    public void annualCoverageIsProductionOverUsage() {
+        SolarEstimator estimator = new SolarEstimator();
+        assertEquals(50.0, estimator.annualCoverage(4000, 8000), 0.01);
+    }
+
+    @Test
+    public void annualCoverageWithZeroUsageIsZero() {
+        SolarEstimator estimator = new SolarEstimator();
+        assertEquals(0.0, estimator.annualCoverage(4000, 0), 0.01);
+    }
 }
