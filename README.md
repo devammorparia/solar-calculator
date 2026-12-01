@@ -1,59 +1,57 @@
 # Solar Calculator
 
-## Project goal
-A Java command-line app that estimates how much of a household's electricity could be covered by solar panels, and how much CO₂ that would avoid each year. It uses the PVWatts API from NLR (formerly NREL) for solar production, so users can see what a utility bill doesn't show: how much of their power could come from the sun and what that means for emissions.
+A Java command-line app that estimates how much of a household's electricity solar panels could cover, and how much CO₂ that would avoid each year.
 
-## MVP scope
-- Enter a location (latitude and longitude), a system size in kW, and 12 months of electricity usage in kWh
-- Fetch monthly solar production from the PVWatts v8 API
-- Print a table of monthly production, usage, and coverage
-- Print annual production and annual CO₂ avoided
-- Unit tests for the calculations
+## The Problem
+A utility bill tells you what you paid, but not how much of your electricity could come from the sun or what that means for emissions. This project answers two questions for any location in the US: *how much of my usage could solar cover, month by month?* and *how much CO₂ would that avoid?* It also compares a few system sizes so you can see what a bigger system buys you.
 
-## Added feature: system size comparison
-After the monthly table, the app compares 3, 6, and 9 kW systems using the same usage values, so you can see how much more solar coverage and CO₂ savings a bigger system gives. Each size is a separate call to the PVWatts API.
+## How It Works
+You enter a location (latitude and longitude), a system size in kW, and 12 months of electricity usage in kWh. The app asks NLR's PVWatts API (NLR was formerly NREL) how much a solar system of that size would produce each month at that location. It then compares production to your usage, converts annual production into CO₂ avoided using an EPA emissions factor, and prints the results. After the main table it repeats the API call for 3, 6, and 9 kW systems and prints a comparison.
 
-```
-System size comparison (same usage):
-System (kW)    Annual solar (kWh)   Avg coverage   CO2 avoided (kg)
-3.0                        4094.7          37.9%               1433
-6.0                        8189.4          75.8%               2866
-9.0                       12284.0         113.7%               4299
-```
+![System diagram](docs/system-diagram.png)
 
-## Future plans
-- JavaFX window with an input form
-- Bar chart of monthly solar production vs. usage
-- Chart of the system size comparison
-- Cache API responses in a local JSON file so the app works offline
-- Simple tree-shading adjustment (a shade-level setting that reduces production)
+## Tech Stack
+- **Language:** Java 17+
+- **Build and tests:** Maven, JUnit
+- **Libraries:** Gson (parses the API's JSON), Java's built-in `HttpClient` (makes the API requests)
+- **External services and data:** PVWatts v8 API from NLR, EPA GHG Emission Factors Hub (January 2025)
+- **Data storage:** none. The app keeps everything in memory. A saved sample API response (`src/test/resources/sample-response.json`) is used only by tests and examples.
+- **Tools:** Git and GitHub
 
-## Tech stack
-- Java 17+ and Maven
-- Gson (JSON parsing)
-- JUnit (unit tests)
-- Java's built-in `HttpClient` (API requests)
-- PVWatts v8 API (NLR) and EPA emission factors
-- Git and GitHub
-
-## How to run
-1. Install Java 17 or newer and Maven.
-2. Get a free API key at https://developer.nlr.gov/signup
-3. In your terminal, set the key (never commit it to the repo):
+## Setup and Running
+1. Install Java 17 or newer and Maven (check with `java -version` and `mvn -v`).
+2. Get a free API key at https://developer.nlr.gov/signup. The key arrives by email within a minute.
+3. Clone the repo:
+   ```bash
+   git clone https://github.com/devammorparia/solar-calculator.git
+   cd solar-calculator
+   ```
+4. Set your key in the same terminal you'll run the app from. Never commit it to the repo:
    ```bash
    export NLR_API_KEY="your-key-here"
    ```
-4. From the project folder, build and run in the same terminal:
+5. Build and run:
    ```bash
    mvn compile
    mvn exec:java -Dexec.mainClass=Main
    ```
-5. Enter latitude, longitude, system size (kW), and the 12 monthly usage values (kWh) when prompted.
+   The first run downloads dependencies, so it takes a bit longer.
+6. Enter the values at the prompts. To run the tests:
+   ```bash
+   mvn test
+   ```
 
-## Example output
-Input: West Lafayette, IN (40.43, -86.91), a 6 kW system, and 900 kWh used every month.
+### Example
+Input: West Lafayette, IN, a 6 kW system, and 900 kWh used every month.
 
 ```
+=== Solar Calculator ===
+Latitude (e.g. 40.43): 40.43
+Longitude (e.g. -86.91): -86.91
+System size in kW (e.g. 6): 6
+Usage for Jan (kWh): 900
+... (same for each month through Dec)
+
 Month  Solar (kWh)  Usage (kWh)   Coverage
 Jan          455.7        900.0      50.6%
 Feb          498.9        900.0      55.4%
@@ -70,28 +68,38 @@ Dec          366.9        900.0      40.8%
 
 Annual solar production: 8189.4 kWh
 Annual CO2 avoided: 2866 kg
-```
 
-## Testing
-```bash
-mvn test
+System size comparison (same usage):
+System (kW)    Annual solar (kWh)   Avg coverage   CO2 avoided (kg)
+3.0                        4094.7          37.9%               1433
+6.0                        8189.4          75.8%               2866
+9.0                       12284.0         113.7%               4299
 ```
-There are 7 unit tests covering monthly coverage, annual coverage, and annual emissions, plus edge cases (zero usage, mismatched array lengths, and coverage above 100%).
-
-## Data sources
-- Solar production: PVWatts v8 API from NLR (formerly NREL), https://developer.nlr.gov
-- Emissions factor: EPA GHG Emission Factors Hub (January 2025), Table 6, eGRID2023 US average total output, 771.5 lb CO₂ per MWh (about 0.35 kg per kWh)
 
 ## Limitations
-- A month where solar production exceeds usage shows coverage above 100% (for example July above).
+- A month where solar production exceeds usage shows coverage above 100% (July above), instead of being capped.
 - A month with zero usage shows 0% coverage, since the percentage is undefined.
 - Only CO₂ is counted. Methane, nitrous oxide, and upstream emissions are not included.
 - Panel direction (south), tilt (20°), and system losses (14%) are fixed defaults.
-- The emissions factor is the US average, not specific to a region.
+- The emissions factor is the US average (771.5 lb CO₂ per MWh, from EPA eGRID2023, Table 6 of the EPA GHG Emission Factors Hub), not specific to a region.
 - The comparison table always uses 3, 6, and 9 kW, regardless of the size entered at the first prompt.
 
-## Design documents
-- [Eisenhower matrix](docs/eisenhower-matrix.pdf)
+## Roadmap
+- [x] Eisenhower matrix and system diagram
+- [x] Set up the GitHub repo and Maven project
+- [x] Call the PVWatts API and parse the response with Gson
+- [x] Calculate monthly coverage and annual CO₂ avoided
+- [x] Command-line input with validation and a summary table
+- [x] JUnit tests for the calculations, including edge cases
+- [x] System size comparison table (built on a feature branch, then merged)
+- [ ] JavaFX window with an input form
+- [ ] Bar chart of monthly production vs. usage
+- [ ] Cache API responses in a local file so the app works offline
+- [ ] Simple tree-shading adjustment
+- [ ] Region-specific emissions factors
 
-## System diagram
-![System diagram](docs/system-diagram.png)
+## Demo
+Video walkthrough: https://youtu.be/iK5nyL69aQg
+
+## Design Documents
+- [Eisenhower matrix](docs/eisenhower-matrix.pdf)
